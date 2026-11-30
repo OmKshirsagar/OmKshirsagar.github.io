@@ -68,6 +68,7 @@ export function useJourneyTimeline(args: Args): void {
           scrub: 0.5,
           pin: true,
           pinType: 'transform',
+          invalidateOnRefresh: true,
           anticipatePin: 1,
           markers: showMarkers,
           onUpdate: (self) => {
@@ -297,6 +298,7 @@ export function useJourneyTimeline(args: Args): void {
       // ====================================================================
       const OY = 60; // office world-Y offset
       const WROY = 80; // war-room world-Y offset
+      const warFov = (): number => window.innerWidth < 600 ? 90 : 46;
       tl.addLabel('office', 37)
         .to(scene, { captionOpacity: 0, duration: 0.4 }, 36.4)
         .to(scene, { fadeBlack: 1, duration: 0.6, ease: 'power1.in' }, 36.5)
@@ -316,15 +318,15 @@ export function useJourneyTimeline(args: Args): void {
         .to(scene, { captionOpacity: 0, duration: 0.4 }, 40.4)
         .to(scene, { fadeBlack: 1, duration: 0.7, ease: 'power1.in' }, 40.7)
         .set(scene, { trainingVisible: 0, warRoomVisible: 1, warFix: 0, beat: 6 }, 41.5)
-        .set(cam, { x: 0.0, y: WROY + 3.2, z: 7.0, lookAtX: 0.4, lookAtY: WROY + 1.7, lookAtZ: -0.6, fov: 46 }, 41.5)
+        .set(cam, { x: 0.0, y: WROY + 3.2, z: 7.0, lookAtX: 0.4, lookAtY: WROY + 1.7, lookAtZ: -0.6, fov: () => warFov() }, 41.5)
         .to(scene, { fadeBlack: 0, duration: 0.8, ease: 'power1.out' }, 41.6)
         .to(scene, { captionOpacity: 1, duration: 0.5 }, 42.2)
         // tension — behind the team, looking over their shoulders at the red FAILED screen
-        .to(cam, { x: 0.0, y: WROY + 2.9, z: 6.1, lookAtX: 0.4, lookAtY: WROY + 1.85, lookAtZ: -0.7, fov: 44, duration: 2.2, ease: 'power1.inOut' }, 42.2)
+        .to(cam, { x: 0.0, y: WROY + 2.9, z: 6.1, lookAtX: 0.4, lookAtY: WROY + 1.85, lookAtZ: -0.7, fov: () => warFov() - 2, duration: 2.2, ease: 'power1.inOut' }, 42.2)
         .to({}, { duration: 0.9 })
         // THE FIX — code runs green; Om turns to camera, the team celebrates
         .to(scene, { warFix: 1, duration: 1.1, ease: 'power2.inOut' }, 45.4)
-        .to(cam, { x: -0.5, y: WROY + 2.7, z: 5.4, lookAtX: 0.3, lookAtY: WROY + 1.7, lookAtZ: 1.3, fov: 48, duration: 1.8, ease: 'power2.out' }, 45.6)
+        .to(cam, { x: -0.5, y: WROY + 3.1, z: 7.8, lookAtX: 0.1, lookAtY: WROY + 2.1, lookAtZ: 0.5, fov: () => warFov() + 4, duration: 1.8, ease: 'power2.out' }, 45.6)
         .to({}, { duration: 1.6 })
 
         // --- OUTRO · "more coming soon" — ship the journey up to the War Room ---

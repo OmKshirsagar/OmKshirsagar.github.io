@@ -140,7 +140,7 @@ export const VoxelOmRig = forwardRef<OmRigHandle, { scale?: number }>(
           <Part url={`${V}mortarboard.vox`} position={[0, 25.5, 0]} />
         </group>
         {/* Deloitte lanyard + ID badge on the chest (faces +Z) */}
-        <group ref={badge} visible={false} position={[0, 13, 2.6]} rotation={[0, Math.PI, 0]}>
+        <group ref={badge} visible={false} position={[0, 14.7, 1.8]} scale={[0.4, 0.5, 0.5]} rotation={[0, Math.PI, 0]}>
           <Part url={`${V}lanyard.vox`} position={[0, 0, 0]} />
         </group>
       </group>

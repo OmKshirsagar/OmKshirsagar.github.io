@@ -1,11 +1,13 @@
 import { useRef, type MutableRefObject, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Sparkles, Text } from '@react-three/drei';
+import { Text } from '@react-three/drei';
+import { Sparkles } from '../Sparkles';
 import * as THREE from 'three';
 import type { Group, PointLight } from 'three';
 import { VoxModel } from '../voxel/VoxModel';
 import { VoxelOmRig, type OmRigHandle } from '../voxel/VoxelOmRig';
 import type { SceneState } from '../lib/state';
+import { warRoomPose } from './warRoomPose';
 
 const V = '/vox/';
 const ORIGIN: [number, number, number] = [0, 80, 0]; // war room lives away from the other scenes
@@ -52,6 +54,27 @@ function Coffee({ x, z }: { x: number; z: number }) {
   return <VoxModel url={`${V}mug.vox`} position={[x, 1.12, z]} scale={0.032} />;
 }
 
+function TeammateArms({ stateRef, color, delay }: { stateRef: MutableRefObject<SceneState>; color: string; delay: number }) {
+  const left = useRef<Group>(null);
+  const right = useRef<Group>(null);
+  useFrame(() => {
+    if (stateRef.current.warRoomVisible <= 0.01) return;
+    const cheer = THREE.MathUtils.smoothstep(stateRef.current.warFix, delay, 1);
+    if (left.current) left.current.rotation.z = -2.5 * cheer;
+    if (right.current) right.current.rotation.z = 2.5 * cheer;
+  });
+  return (
+    <group>
+      {([-1, 1] as const).map((side) => (
+        <group key={side} ref={side === -1 ? left : right} position={[side * 0.38, 0.45, 0]}>
+          <mesh position={[0, -0.15, 0]} castShadow><boxGeometry args={[0.18, 0.3, 0.24]} /><meshStandardMaterial color={color} /></mesh>
+          <mesh position={[0, -0.42, 0]} castShadow><boxGeometry args={[0.18, 0.24, 0.2]} /><meshStandardMaterial color="#b97d50" /></mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 export default function SceneWarRoom({ stateRef }: { stateRef: MutableRefObject<SceneState> }) {
   const root = useRef<Group>(null);
   const omRig = useRef<OmRigHandle>(null);
@@ -73,7 +96,7 @@ export default function SceneWarRoom({ stateRef }: { stateRef: MutableRefObject<
     const fix = s.warFix;
     const fixed = fix > 0.55;
     // turn factor: 0 = seated facing the screen (-Z), 1 = stood up + turned to camera
-    const turn = THREE.MathUtils.clamp((fix - 0.5) / 0.35, 0, 1);
+    const { turn, seated, cheering } = warRoomPose(fix);
     const faceScreen = Math.PI * (1 - turn); // PI -> 0
     const L = THREE.MathUtils.lerp;
 
@@ -91,16 +114,16 @@ export default function SceneWarRoom({ stateRef }: { stateRef: MutableRefObject<
     }
     if (omRig.current) {
       omRig.current.setBadge(true);
-      omRig.current.setSeated(!fixed);
-      omRig.current.setCheer(fixed);
+      omRig.current.setSeated(seated);
+      omRig.current.setCheer(cheering);
     }
     if (omChair.current) {                                // chair left shoved back, askew
       omChair.current.rotation.y = L(0, 0.7, turn);
       omChair.current.position.z = L(1.95, 1.6, turn);
     }
     // colleagues stand behind Om, lean in to watch, then straighten + turn
-    if (mate1.current) { mate1.current.rotation.y = faceScreen + 0.18; mate1.current.rotation.x = L(0.18, 0, turn); mate1.current.position.z = L(1.95, 2.15, turn); }
-    if (mate2.current) { mate2.current.rotation.y = faceScreen - 0.18; mate2.current.rotation.x = L(0.18, 0, turn); mate2.current.position.z = L(1.95, 2.15, turn); }
+    if (mate1.current) { mate1.current.rotation.y = faceScreen + 0.18; mate1.current.rotation.x = L(0.18, 0, turn); mate1.current.position.z = L(1.95, 2.15, turn); mate1.current.position.y = 1 + Math.sin(turn * Math.PI) * 0.12; }
+    if (mate2.current) { mate2.current.rotation.y = faceScreen - 0.18; mate2.current.rotation.x = L(0.18, 0, turn); mate2.current.position.z = L(1.95, 2.15, turn); mate2.current.position.y = 1 + Math.sin(turn * Math.PI) * 0.08; }
     if (m1Chair.current) { m1Chair.current.rotation.y = L(0, -0.6, turn); m1Chair.current.position.z = L(1.95, 1.55, turn); }
     if (m2Chair.current) { m2Chair.current.rotation.y = L(0, 0.6, turn); m2Chair.current.position.z = L(1.95, 1.55, turn); }
   });
@@ -112,7 +135,7 @@ export default function SceneWarRoom({ stateRef }: { stateRef: MutableRefObject<
       {/* warm desk lamp (key) */}
       <pointLight position={[-2.4, 2.0, 1.2]} intensity={2.2} distance={8} decay={2} color="#ffcaa0" />
       {/* the MONITOR drives the mood: red crisis -> green fixed (lights the faces) */}
-      <pointLight ref={glow} position={[0.4, 1.8, -0.1]} intensity={2.6} distance={7} decay={2} color="#ff5a4d" />
+      <pointLight ref={glow} position={[-0.4, 3.25, -0.6]} intensity={2.6} distance={7} decay={2} color="#ff5a4d" />
       {/* cool night rim from the window */}
       <pointLight position={[0, 3, -4]} intensity={0.9} distance={14} decay={2} color="#5d7bb0" />
 
@@ -137,10 +160,10 @@ export default function SceneWarRoom({ stateRef }: { stateRef: MutableRefObject<
       <VoxModel url={`${V}desk_lamp.vox`} position={[-2.9, 1.5, -0.6]} scale={0.05} />
 
       {/* ===== the big monitor (crisis screen) — far edge, faces the team ===== */}
-      <group position={[0.5, 1.95, -1.15]}>
+      <group position={[-0.8, 3.25, -1.15]}>
         <mesh castShadow><boxGeometry args={[2.9, 1.75, 0.08]} /><meshStandardMaterial color="#15171c" roughness={0.4} /></mesh>
         <group position={[0, 0, 0.06]} scale={0.9}><WarScreen errRef={errScreen} okRef={okScreen} /></group>
-        <mesh position={[0, -1.05, 0]}><boxGeometry args={[0.16, 0.5, 0.16]} /><meshStandardMaterial color="#23262d" /></mesh>
+        <mesh position={[0, -1.55, 0]}><boxGeometry args={[0.16, 1.4, 0.16]} /><meshStandardMaterial color="#23262d" /></mesh>
       </group>
 
       {/* keyboard + scattered coffee + papers (on the desk, in front of the team) */}
@@ -161,9 +184,11 @@ export default function SceneWarRoom({ stateRef }: { stateRef: MutableRefObject<
       </group>
       <group ref={mate1} position={[-1.7, 1.0, 1.95]}>
         <VoxModel url={`${V}att_stand_blue.vox`} position={[0, 0, 0]} scale={0.1} />
+        <TeammateArms stateRef={stateRef} color="#597b91" delay={0.6} />
       </group>
       <group ref={mate2} position={[2.1, 1.0, 1.95]}>
         <VoxModel url={`${V}att_stand_green.vox`} position={[0, 0, 0]} scale={0.1} />
+        <TeammateArms stateRef={stateRef} color="#708b46" delay={0.7} />
       </group>
 
       {/* faint dust in the lamp light */}

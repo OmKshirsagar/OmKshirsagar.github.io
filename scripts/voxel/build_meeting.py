@@ -35,7 +35,7 @@ def stander(name: str, shirt: str, hair: str = "hair_black"):
     m = new_model(6, 4, 20)
     m.fill_box(1, 1, 0, 2, 2, 7, C("pants_charcoal"))   # left leg
     m.fill_box(3, 1, 0, 4, 2, 7, C("pants_charcoal"))   # right leg
-    m.fill_box(0, 0, 0, 0, 2, 0, C("hair_black"))       # left shoe
+    m.fill_box(1, 0, 0, 2, 2, 0, C("hair_black"))       # left shoe
     m.fill_box(3, 0, 0, 4, 2, 0, C("hair_black"))       # right shoe
     m.fill_box(0, 0, 8, 5, 3, 15, C(shirt))             # torso
     m.fill_box(1, 0, 16, 4, 3, 18, C("skin"))           # face block
